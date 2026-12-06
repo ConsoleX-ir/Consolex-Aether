@@ -1,0 +1,6 @@
+import type { RepeatMode, SoundId, LayerState } from "@/contracts/types";import { clamp } from "@/lib/utils";
+export function effectiveGain(master:number,muted:boolean,layer:LayerState):number{if(muted||layer.muted||!layer.active)return 0;return clamp(master,0,1)*clamp(layer.volume,0,1)}
+export function nextIndex(queueLen:number,current:number,repeat:RepeatMode,shuffle:boolean,rng:()=>number=Math.random,direction:1|-1=1):number|null{if(queueLen===0)return null;if(repeat==="one")return current;if(shuffle&&queueLen>1){let n=current;while(n===current)n=Math.floor(rng()*queueLen);return n}const next=current+direction;if(next>=0&&next<queueLen)return next;if(repeat==="all")return(next+queueLen)%queueLen;return null}
+export function fadeTargets(from:number,to:number,steps:number):number[]{const out:number[]=[];for(let i=1;i<=steps;i++)out.push(from+(to-from)*(i/steps));return out}
+export function activeLayers(layers:Record<SoundId,LayerState>):SoundId[]{return(Object.keys(layers) as SoundId[]).filter(id=>layers[id].active&&!layers[id].muted)}
+export function mixSummary(layers:Record<SoundId,LayerState>):{active:number;avg:number}{const act=activeLayers(layers);const avg=act.length?act.reduce((s,id)=>s+layers[id].volume,0)/act.length:0;return{active:act.length,avg}}

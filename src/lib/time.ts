@@ -1,0 +1,14 @@
+export const MIN=60000;export const HOUR=3600000;export const DAY=86400000;
+export function pad2(n:number):string{return n<10?`0${n}`:String(n)}
+export function fmtDuration(ms:number):string{const t=Math.max(0,Math.round(ms/1000));const h=Math.floor(t/3600);const m=Math.floor((t%3600)/60);const s=t%60;return h>0?`${h}:${pad2(m)}:${pad2(s)}`:`${pad2(m)}:${pad2(s)}`}
+export function fmtMinutes(min:number):string{const m=Math.round(min);return m<60?`${m}m`:`${Math.floor(m/60)}h ${m%60}m`}
+export function dayKey(ts:number):string{const d=new Date(ts);return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`}
+export function todayKey():string{return dayKey(Date.now())}
+export function keyToDate(key:string):Date{const[y,m,d]=key.split("-").map(Number);return new Date(y,m-1,d)}
+export function addDaysKey(key:string,days:number):string{const d=keyToDate(key);d.setDate(d.getDate()+days);return dayKey(d.getTime())}
+export function lastNDays(n:number,now:number):string[]{const out:string[]=[];const t=dayKey(now);for(let i=n-1;i>=0;i--)out.push(addDaysKey(t,-i));return out}
+export interface ClockParts{year:number;month:number;day:number;hours:number;minutes:number;seconds:number;weekday:string}
+const WD=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+export function clockParts(now:number,tz:string):ClockParts{const d=new Date(now);if(!tz||tz==="local")return{year:d.getFullYear(),month:d.getMonth()+1,day:d.getDate(),hours:d.getHours(),minutes:d.getMinutes(),seconds:d.getSeconds(),weekday:WD[d.getDay()]};try{const f=new Intl.DateTimeFormat("en-US",{timeZone:tz,hourCycle:"h23",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",weekday:"long"});const p:Record<string,string>={};for(const x of f.formatToParts(d))p[x.type]=x.value;return{year:Number(p.year),month:Number(p.month),day:Number(p.day),hours:Number(p.hour)%24,minutes:Number(p.minute),seconds:Number(p.second),weekday:p.weekday??""}}catch{return clockParts(now,"local")}}
+export function fmtClockDate(now:number,style:"full"|"long"|"medium"|"none",tz:string):string{if(style==="none")return "";const o:Intl.DateTimeFormatOptions=style==="full"?{weekday:"long",year:"numeric",month:"long",day:"numeric"}:style==="long"?{year:"numeric",month:"long",day:"numeric"}:{year:"numeric",month:"short",day:"numeric"};try{return new Intl.DateTimeFormat("en-US",{...o,timeZone:tz==="local"?undefined:tz}).format(new Date(now))}catch{return new Date(now).toDateString()}}
+export function friendlyDue(key:string):string{const t=todayKey();if(key===t)return "Today";if(key===addDaysKey(t,1))return "Tomorrow";if(key===addDaysKey(t,-1))return "Yesterday";return new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric"}).format(keyToDate(key))}
